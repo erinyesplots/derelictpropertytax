@@ -39,7 +39,7 @@ L.control.layers(
     'Existing Derelict Site Levy Areas': coverageLayer,
     'Proposed Derelict Site Property Tax Areas': proposedCoverageLayer,
     'Settlements currently covered by Levy but outside proposed Tax': settlementsLayer,
-    'Derelict Sites Register Properties (Select Counties)': registerLayer
+    'Derelict Sites Register (Select Counties)': registerLayer
   },
   { collapsed: window.innerWidth < 768 }
 ).addTo(map);
@@ -105,11 +105,11 @@ legend.onAdd = function() {
     <div class="legend-item"><span class="legend-swatch" style="width:18px;height:12px;background:#E57373;border:1px solid #B22222"></span><span>${mobile ? 'Current Levy' : 'Existing Derelict Site Levy Areas'}</span></div>
     <div class="legend-item"><span class="legend-swatch" style="width:18px;height:12px;background:#26A69A;border:1px solid #00796B"></span><span>${mobile ? 'Proposed Tax' : 'Proposed Derelict Property Tax Areas'}</span></div>
     <div class="legend-item"><span class="legend-swatch" style="width:10px;height:10px;border-radius:50%;background:#1565C0;border:1px solid white"></span><span>${mobile ? 'Covered by Levy/Excluded from Tax' : 'Settlements currently covered by Levy but outside proposed Tax'}</span></div>
-    <div class="legend-item"><span class="legend-swatch" style="width:6px;height:6px;background:rgba(112,48,160,.9);border:1px solid white"></span><span>Derelict Sites Register Properties (Partial Coverage)</span></div>
+    <div class="legend-item"><span class="legend-swatch" style="width:6px;height:6px;background:rgba(112,48,160,.9);border:1px solid white"></span><span>Derelict Sites Register (Select Counties)</span></div>
     <div class="legend-note"><strong>Map Note</strong><br>
       ${mobile ? '' : `Blue dots show towns and villages currently covered by the Derelict Sites Levy but outside the proposed new tax area because they have fewer than 2,000 residents per Census 2022. (Click dots for population details.) Whether these areas will lose the levy altogether or remain reliant on the existing levy, with its much weaker collection mechanisms, remains unclear.<br><br>
       Areas where the existing Derelict Sites levy can be applied are proposed by Local Authorities; coverage thus varies considerably. County Dublin was not assessed, given its predominantly urban character.<br><br>`}
-      The Derelict Sites Registers shown are based off xy coordinates provided in each Council's open data; not all Limerick properties are mapped as some coordinates were not available. However, statistics in the LinkedIn post are derived from 
+      The Derelict Sites Registers shown are based off coordinates provided in each Council's open data; not all Limerick properties are mapped as some coordinates were not available. However, statistics in the LinkedIn post are derived from 
      the complete registers of the counties analysed.
     </div>
     ${mobile ? '</details>' : ''}
