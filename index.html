@@ -39,7 +39,7 @@ L.control.layers(
     'Existing Derelict Site Levy Areas': coverageLayer,
     'Proposed Derelict Site Property Tax Areas': proposedCoverageLayer,
     'Settlements currently covered by Levy but outside proposed Tax': settlementsLayer,
-    'Derelict Sites Register Properties (Partial Coverage)': registerLayer
+    'Derelict Sites Register Properties (Select Counties)': registerLayer
   },
   { collapsed: window.innerWidth < 768 }
 ).addTo(map);
@@ -109,7 +109,8 @@ legend.onAdd = function() {
     <div class="legend-note"><strong>Map Note</strong><br>
       ${mobile ? '' : `Blue dots show towns and villages currently covered by the Derelict Sites Levy but outside the proposed new tax area because they have fewer than 2,000 residents per Census 2022. (Click dots for population details.) Whether these areas will lose the levy altogether or remain reliant on the existing levy, with its much weaker collection mechanisms, remains unclear.<br><br>
       Areas where the existing Derelict Sites levy can be applied are proposed by Local Authorities; coverage thus varies considerably. County Dublin was not assessed, given its predominantly urban character.<br><br>`}
-      Only three Councils' respective Derelict Sites Registers are shown, and only properties for which Councils supplied coordinates are shown. However, statistics in the post are based on the complete registers for the counties analysed.
+      The Derelict Sites Registers shown are based off xy coordinates provided in each Council's open data; not all Limerick properties are mapped as some coordinates were not available. However, statistics in the LinkedIn post are derived from 
+     the complete registers of the counties analysed.
     </div>
     ${mobile ? '</details>' : ''}
   </div>`;
