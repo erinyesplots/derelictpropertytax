@@ -1,274 +1,162 @@
 <!DOCTYPE html>
-<html>
-
-<head>
-    <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">   
-    <title>Derelict Property Tax Coverage</title>
-
-  <link rel="stylesheet"
-href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <style>
-        body {
-            margin: 0;
-        }
-        #map {
-            height: 100vh;
-            width: 100%;
-        }
-
-@media (max-width: 768px) {
-
-    .legend {
-        max-width: 220px !important;
-        font-size: 10px !important;
+<html lang="en">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Derelict Property Tax Coverage</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    body { margin: 0; }
+    #map { height: 100vh; width: 100%; }
+    .register-square {
+      width: 6px; height: 6px; box-sizing: border-box;
+      background: rgba(112,48,160,0.9);
+      border: 1px solid #fff;
     }
-
-}
-        
-    </style>
+    .legend-box {
+      background: rgba(255,255,255,0.95); padding: 12px;
+      border: 2px solid #666; border-radius: 5px;
+      line-height: 1.3; width: 320px; font-size: 12px;
+      max-height: 55vh; overflow-y: auto;
+    }
+    .legend-item { display: flex; align-items: flex-start; gap: 8px; margin-top: 5px; }
+    .legend-swatch { display: inline-block; flex: 0 0 auto; margin-top: 2px; box-sizing: border-box; }
+    .legend-note { margin-top: 10px; border-top: 1px solid #aaa; padding-top: 9px; }
+    @media (max-width: 768px) {
+      .legend-box { width: 190px; max-width: calc(100vw - 35px); font-size: 9px; padding: 6px; max-height: 45vh; }
+    }
+  </style>
 </head>
 <body>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-    const map = L.map('map', {
-    zoomSnap: 0.5
-});
-    const osm = L.tileLayer(
-    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    {
-        attribution: '&copy; OpenStreetMap contributors'
-    }
-);
-
-const imagery = L.tileLayer(
+  const map = L.map('map', { zoomSnap: 0.5 });
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  });
+  const imagery = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    { attribution: 'Tiles &copy; Esri' }
+  );
+  osm.addTo(map);
+
+  const countiesLayer = L.layerGroup().addTo(map);
+  const coverageLayer = L.layerGroup().addTo(map);
+  const proposedCoverageLayer = L.layerGroup().addTo(map);
+  const settlementsLayer = L.layerGroup().addTo(map);
+  const dublinMaskLayer = L.layerGroup().addTo(map);
+  // Deliberately not added to map initially.
+  const registerLayer = L.layerGroup();
+
+  // Keep property markers above polygon overlays and settlement circles.
+  map.createPane('registerPane');
+  map.getPane('registerPane').style.zIndex = 650;
+
+  L.control.layers(
+    { 'OpenStreetMap': osm, 'Aerial Imagery': imagery },
     {
-        attribution: 'Tiles © Esri'
+      'County Boundaries': countiesLayer,
+      'Existing Derelict Site Levy Areas': coverageLayer,
+      'Proposed Derelict Site Property Tax Areas': proposedCoverageLayer,
+      'Settlements currently covered by Levy but outside proposed Tax': settlementsLayer,
+      'Derelict Sites Register Properties (Partial Coverage)': registerLayer
+    },
+    { collapsed: window.innerWidth < 768 }
+  ).addTo(map);
+
+  function loadGeoJSON(url, options, destination, onLoaded) {
+    fetch(url)
+      .then(response => {
+        if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+        return response.json();
+      })
+      .then(data => {
+        const layer = L.geoJSON(data, options).addTo(destination);
+        if (onLoaded) onLoaded(layer);
+      })
+      .catch(error => console.error(`Could not load ${url}:`, error));
+  }
+
+  loadGeoJSON('data/Counties.geojson', {
+    style: { color: '#444444', weight: 2, fillOpacity: 0 }
+  }, countiesLayer, counties => {
+    if (counties.getBounds().isValid()) {
+      map.fitBounds(counties.getBounds());
+      setTimeout(() => map.setZoom(map.getZoom() + 1), 100);
     }
-);
+  });
 
-osm.addTo(map);
+  loadGeoJSON('data/Under2kSettlements.geojson', {
+    pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+      radius: window.innerWidth < 768 ? 5 : 4,
+      fillColor: '#1565C0', color: '#ffffff', weight: 1, fillOpacity: 0.9
+    }),
+    onEachFeature: (feature, layer) => {
+      const p = feature.properties || {};
+      // Use text nodes so unexpected property values cannot inject HTML.
+      const box = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = p.Settlement ?? 'Settlement';
+      box.append(strong, document.createElement('br'),
+        document.createTextNode('Population: ' + (p.Population ?? 'Not available')));
+      layer.bindPopup(box);
+    }
+  }, settlementsLayer);
 
-// Create empty layer groups
+  loadGeoJSON('data/DerelictSitesCoverage.geojson', {
+    interactive: false,
+    style: { color: '#B22222', weight: 1, fillColor: '#E57373', fillOpacity: 0.25 }
+  }, coverageLayer);
 
-const countiesLayer = L.layerGroup().addTo(map);
-const coverageLayer = L.layerGroup().addTo(map);
-const proposedCoverageLayer = L.layerGroup().addTo(map);
-const settlementsLayer = L.layerGroup().addTo(map);
-const dublinMaskLayer = L.layerGroup().addTo(map);
-    
-// Layer control
+  loadGeoJSON('data/Dublin.geojson', {
+    interactive: false,
+    style: { color: '#808080', weight: 0, fillColor: '#808080', fillOpacity: 0.8 }
+  }, dublinMaskLayer);
 
-L.control.layers(
-{
-    "OpenStreetMap": osm,
-    "Aerial Imagery": imagery
-},
-{
-    "County Boundaries": countiesLayer,
-    "Existing Derelict Site Levy Areas": coverageLayer,
-    "Proposed Derelict Site Property Tax Areas": proposedCoverageLayer,
-    "Settlements currently covered by Levy but outside proposed Tax": settlementsLayer
-},
-{
-    collapsed: window.innerWidth < 768
-}
-).addTo(map);
-// Counties
+  loadGeoJSON('data/ProposedDSTaxAreas.geojson', {
+    interactive: false,
+    style: { color: '#00796B', weight: 2, fillColor: '#26A69A', fillOpacity: 0.4 }
+  }, proposedCoverageLayer);
 
-fetch('data/Counties.geojson')
-    .then(response => response.json())
-    .then(data => {
+  // CHANGE THIS FILE PATH if your uploaded GeoJSON has a different name.
+  const registerFile = 'data/DerelictSitesRegisters.geojson';
+  const registerIcon = L.divIcon({
+    className: '',
+    html: '<div class="register-square" aria-hidden="true"></div>',
+    iconSize: [6, 6], iconAnchor: [3, 3]
+  });
+  loadGeoJSON(registerFile, {
+    filter: feature => feature.geometry &&
+      (feature.geometry.type === 'Point' || feature.geometry.type === 'MultiPoint'),
+    pointToLayer: (feature, latlng) => L.marker(latlng, {
+      icon: registerIcon, pane: 'registerPane', title: 'Derelict Sites Register property'
+    })
+  }, registerLayer);
 
-        const counties = L.geoJSON(data, {
-            style: {
-                color: '#444444',
-                weight: 2,
-                fillOpacity: 0
-            }
-        }).addTo(countiesLayer);
-
-map.fitBounds(counties.getBounds());
-
-        setTimeout(() => {
-            map.setZoom(map.getZoom() + 1);
-        }, 100);
-
-    });    
-// Settlements Under 2,000 Population
-
-fetch('data/Under2kSettlements.geojson')
-    .then(response => response.json())
-    .then(data => {
-
-        L.geoJSON(data, {
-
-            pointToLayer: function(feature, latlng) {
-                return L.circleMarker(latlng, {
-                   radius: window.innerWidth < 768 ? 5 : 4,
-                    fillColor: '#1565C0',
-                    color: '#ffffff',
-                    weight: 1,
-                    fillOpacity: 0.9
-                });
-            },
-
-            onEachFeature: function(feature, layer) {
-
-layer.bindPopup(
-    '<strong>' + feature.properties.Settlement + '</strong><br>' +
-    'Population: ' + (feature.properties.Population ?? 'Not available')
-);
-
-            }
-
-        }).addTo(settlementsLayer);
-
-    });
-    
-// Derelict Sites Coverage
-
-fetch('data/DerelictSitesCoverage.geojson')
-    .then(response => response.json())
-    .then(data => {
-
-        L.geoJSON(data, {
-           interactive: false,
-            
-            style: {
-                color: '#B22222',
-                weight: 1,
-                fillColor: '#E57373',
-                fillOpacity: 0.25
-            }
-        }).addTo(coverageLayer);
-
-    });
-
-    // Dublin - not assessed area
-
-fetch('data/Dublin.geojson')
-    .then(response => response.json())
-    .then(data => {
-
-        const dublin = L.geoJSON(data, {
-            interactive: false,
-            style: {
-                color: '#808080',
-                weight: 0,
-                fillColor: '#808080',
-                fillOpacity: .8
-            }
-        }).addTo(dublinMaskLayer);
-
-       });
-
-// Proposed Property Tax Coverage
-
-fetch('data/ProposedDSTaxAreas.geojson')
-    .then(response => response.json())
-    .then(data => {
-
-        L.geoJSON(data, {
-          interactive: false,
-            style: {
-                color: '#00796B',
-                weight: 2,
-                fillColor: '#26A69A',
-                fillOpacity: 0.4
-            }
-        }).addTo(proposedCoverageLayer);
-
-    });
-      
-// Combined Legend and Map Note
-
-const legend = L.control({ position: 'bottomright' });
-
-legend.onAdd = function () {
-
+  const legend = L.control({ position: 'bottomright' });
+  legend.onAdd = function () {
     const div = L.DomUtil.create('div', 'info legend');
-
-const mobile = window.innerWidth < 768;
-
-div.innerHTML = `
-<div style="
-    background: rgba(255,255,255,0.95);
-    padding: ${mobile ? '6px' : '12px'};
-    border: 2px solid #666;
-    border-radius: 5px;
-    line-height: 1.3;
-width: ${mobile ? '190px' : '320px'};
-    font-size: ${mobile ? '9px' : '12px'};
-">
-
-${mobile ? `
-<details>
-<summary><strong>Legend</strong></summary>
-<br>
-` : `
-<strong>Legend</strong><br><br>
-`}
-    <div>
-        <span style="
-            display:inline-block;
-            width:18px;
-            height:12px;
-            background:#E57373;
-            border:1px solid #B22222;
-            margin-right:8px;">
-        </span>
-        ${mobile ? 'Current Levy' : 'Existing Derelict Site Levy Areas'}
-    </div>
-
-    <div style="margin-top:4px;">
-        <span style="
-            display:inline-block;
-            width:18px;
-            height:12px;
-            background:#26A69A;
-            border:1px solid #00796B;
-            margin-right:8px;">
-        </span>
-        ${mobile ? 'Proposed Tax' : 'Proposed Derelict Property Tax Areas'}
-    </div>
-
-    <div style="margin-top:4px;">
-        <span style="
-            display:inline-block;
-            width:10px;
-            height:10px;
-            background:#1565C0;
-            border:1px solid white;
-            border-radius:50%;
-            margin-right:8px;">
-        </span>
-        ${mobile ? 'Covered by Levy/Excluded from Tax' : 'Settlements currently covered by Levy but outside proposed Tax'}
-    </div>
-
-    ${mobile ? '' : `
-    <hr style="margin:10px 0;">
-
-    <strong>Map Note</strong><br>
-
-Blue dots show towns and villages currently covered by the Derelict Sites Levy but 
-outside the proposed new tax area because they have fewer than 2,000 residents per Census 2022. 
-(Click dots for population details.) Whether these areas will lose the levy altogether
-or remain reliant on the existing levy--with its much weaker collection mechanisms--remains unclear.<br><br>
-
-Areas where the existing Derelict Sites levy can be applied are proposed by Local Authorities; coverage 
-thus varies considerably. County Dublin was not assessed, given its predominantly urban character.    `}
-</div>
-`;
-return div;
-
-};
-
-legend.addTo(map);
-            
+    const mobile = window.innerWidth < 768;
+    div.innerHTML = `
+      <div class="legend-box">
+        ${mobile ? '<details><summary><strong>Legend</strong></summary>' : '<strong>Legend</strong>'}
+        <div class="legend-item"><span class="legend-swatch" style="width:18px;height:12px;background:#E57373;border:1px solid #B22222"></span><span>${mobile ? 'Current Levy' : 'Existing Derelict Site Levy Areas'}</span></div>
+        <div class="legend-item"><span class="legend-swatch" style="width:18px;height:12px;background:#26A69A;border:1px solid #00796B"></span><span>${mobile ? 'Proposed Tax' : 'Proposed Derelict Property Tax Areas'}</span></div>
+        <div class="legend-item"><span class="legend-swatch" style="width:10px;height:10px;border-radius:50%;background:#1565C0;border:1px solid #fff"></span><span>${mobile ? 'Covered by Levy/Excluded from Tax' : 'Settlements currently covered by Levy but outside proposed Tax'}</span></div>
+        <div class="legend-item"><span class="legend-swatch" style="width:6px;height:6px;background:rgba(112,48,160,.9);border:1px solid #fff"></span><span>Derelict Sites Register Properties (Partial Coverage)</span></div>
+        <div class="legend-note">
+          <strong>Map Note</strong><br>
+          Only three counties are mapped, and only properties for which local authorities supplied coordinates are shown. Statistics are based on the complete registers for the counties analysed.
+          ${mobile ? '' : `<br><br>Blue dots show towns and villages currently covered by the Derelict Sites Levy but outside the proposed new tax area because they have fewer than 2,000 residents per Census 2022. (Click dots for population details.) Whether these areas will lose the levy altogether or remain reliant on the existing levy, with its much weaker collection mechanisms, remains unclear.<br><br>Areas where the existing Derelict Sites levy can be applied are proposed by Local Authorities; coverage thus varies considerably. County Dublin was not assessed, given its predominantly urban character.`}
+        </div>
+        ${mobile ? '</details>' : ''}
+      </div>`;
+    L.DomEvent.disableClickPropagation(div);
+    L.DomEvent.disableScrollPropagation(div);
+    return div;
+  };
+  legend.addTo(map);
 </script>
-
 </body>
 </html>
