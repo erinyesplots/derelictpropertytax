@@ -90,12 +90,63 @@ const registerIcon = L.divIcon({
   iconSize:[6,6], iconAnchor:[3,3]
 });
 loadGeoJSON(registerFile, {
-  filter: feature => feature.geometry && ['Point','MultiPoint'].includes(feature.geometry.type),
+  filter: feature => feature.geometry &&
+    ['Point','MultiPoint'].includes(feature.geometry.type),
+
   pointToLayer: (feature, latlng) => L.marker(latlng, {
-    icon:registerIcon, pane:'registerPane', title:'Derelict Sites Register property'
-  })
+    icon:registerIcon,
+    pane:'registerPane',
+    title:'Derelict Sites Register property'
+  }),
+
+  onEachFeature: (feature, layer) => {
+    const p = feature.properties || {};
+
+    // Create popup container
+    const box = document.createElement('div');
+    box.style.minWidth = '220px';
+    box.style.lineHeight = '1.6';
+
+    // Popup heading
+    const heading = document.createElement('strong');
+    heading.textContent = 'Derelict Site Register';
+    box.appendChild(heading);
+
+    // Add attribute rows safely
+    function addField(label, value) {
+      if (value === null || value === undefined || value === '') return;
+
+      const row = document.createElement('div');
+      const bold = document.createElement('strong');
+      bold.textContent = label + ': ';
+      row.appendChild(bold);
+      row.appendChild(document.createTextNode(String(value)));
+      box.appendChild(row);
+    }
+
+    addField('Register Reference', p.register_reference);
+    addField('Address', p.address_of_property);
+    addField('Electoral Area', p.TownElectoralArea);
+    addField('Eircode', p.eircode);
+    addField('Property Type', p.property_type);
+    addField('Site Description', p.site_description);
+    addField('Date Added', p.date_added_to_register);
+
+    if (p.market_value_eur != null &&
+        p.market_value_eur !== '') {
+      addField(
+        'Market Value',
+        '€' + Number(p.market_value_eur).toLocaleString('en-IE')
+      );
+    }
+
+    layer.bindPopup(box, {
+      maxWidth: 350
+    });
+  }
+
 }, registerLayer);
-const legend = L.control({ position:'bottomright' });
+  const legend = L.control({ position:'bottomright' });
 legend.onAdd = function() {
   const div = L.DomUtil.create('div', 'info legend');
   const mobile = window.innerWidth < 768;
